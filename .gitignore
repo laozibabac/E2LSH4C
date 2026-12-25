@@ -1,0 +1,6 @@
+/data/
+/downloads/
+/build/
+/runs/
+__pycache__/
+*.pyc

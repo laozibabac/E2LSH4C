@@ -1,0 +1,31 @@
+cmake_minimum_required(VERSION 3.20)
+project(E2LSH4C LANGUAGES CXX)
+
+if(NOT MINGW OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
+  message(FATAL_ERROR "Use 64-bit MinGW-w64 on Windows.")
+endif()
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(qt vendor/neurips2025_chamfer)
+include_directories(src ${qt})
+add_compile_options(-O3 -march=native -fopenmp)
+add_compile_definitions(NDEBUG NOMINMAX WIN32_LEAN_AND_MEAN _WIN32_WINNT=0x0601)
+add_link_options(-fopenmp -Wl,--stack,134217728)
+
+add_executable(reference src/paper_reference.cpp)
+add_executable(large_truth src/large_window_truth.cpp)
+
+# QuadTree stores its point dimension at compile time.
+foreach(dim 300 784 128 960)
+  add_library(qt_${dim} STATIC ${qt}/quad_tree.cpp ${qt}/balanced_binary_tree.cpp)
+  target_compile_definitions(qt_${dim} PUBLIC CHAMFER_DIM=${dim})
+  add_executable(benchmark_${dim} src/paper_benchmark.cpp)
+  target_link_libraries(benchmark_${dim} PRIVATE qt_${dim})
+  if(NOT dim EQUAL 300)
+    add_executable(large_${dim} src/large_window_benchmark.cpp)
+    target_compile_definitions(large_${dim} PRIVATE E2LSH_LARGE_WINDOW_BATCH=1)
+    target_link_libraries(large_${dim} PRIVATE qt_${dim})
+  endif()
+endforeach()
